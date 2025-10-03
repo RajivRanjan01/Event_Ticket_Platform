@@ -40,7 +40,7 @@ public class TicketType {
     )
     private Event event;
 
-    @OneToMany(mappedBy = "tickeType",cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "ticketType",cascade = CascadeType.ALL)
     private List<Ticket> tickets = new ArrayList<>();
 
     @CreatedDate

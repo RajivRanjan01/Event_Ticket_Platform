@@ -31,8 +31,8 @@ public class Event {
     @Column(name = "start")
     private LocalDateTime start;
 
-    @Column(name = "end")
-    private LocalDateTime end;
+    @Column(name = "endDate")
+    private LocalDateTime endDate;
 
     @Column(name = "venue",nullable = false)
     private String venue;
@@ -72,11 +72,11 @@ public class Event {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Event event = (Event) o;
-        return Objects.equals(id, event.id) && Objects.equals(name, event.name) && Objects.equals(start, event.start) && Objects.equals(end, event.end) && Objects.equals(venue, event.venue) && Objects.equals(salesStart, event.salesStart) && Objects.equals(salesEnd, event.salesEnd) && status == event.status && Objects.equals(createdAt, event.createdAt) && Objects.equals(updated, event.updated);
+        return Objects.equals(id, event.id) && Objects.equals(name, event.name) && Objects.equals(start, event.start) && Objects.equals(endDate, event.endDate) && Objects.equals(venue, event.venue) && Objects.equals(salesStart, event.salesStart) && Objects.equals(salesEnd, event.salesEnd) && status == event.status && Objects.equals(createdAt, event.createdAt) && Objects.equals(updated, event.updated);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, start, end, venue, salesStart, salesEnd, status, createdAt, updated);
+        return Objects.hash(id, name, start, endDate, venue, salesStart, salesEnd, status, createdAt, updated);
     }
 }

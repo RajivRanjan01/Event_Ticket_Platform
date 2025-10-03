@@ -16,8 +16,11 @@ public class SecurityConfig {
             HttpSecurity http,
             UserProvisoningFilter userProvisioningFilter) throws Exception{
         http.authorizeHttpRequests(authorizationManagerRequestMatcherRegistry ->
-                        //catch all rules
-                        authorizationManagerRequestMatcherRegistry.anyRequest().authenticated())
+                        authorizationManagerRequestMatcherRegistry
+                                .requestMatchers("/api/v1/published-events/**").permitAll()
+                                .requestMatchers("/api/v1/events/**").permitAll()
+                                .requestMatchers("/api/v1/tickets/*/public").permitAll()
+                                .anyRequest().authenticated())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -28,4 +31,5 @@ public class SecurityConfig {
                 .addFilterAfter(userProvisioningFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
     }
+
 }
