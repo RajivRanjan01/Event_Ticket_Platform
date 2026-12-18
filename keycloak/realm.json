@@ -33,6 +33,35 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "event-ticket-platform-app",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:5173/",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ticket-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -52,7 +81,8 @@
           "value": "Demo-local-123",
           "temporary": false
         }
-      ]
+      ],
+      "id": "642460f3-c6d5-428f-befe-b5f9cc31814d"
     },
     {
       "username": "attendee",
@@ -70,7 +100,8 @@
           "value": "Demo-local-123",
           "temporary": false
         }
-      ]
+      ],
+      "id": "618e8ea8-569c-4185-b009-93caf3bbde20"
     },
     {
       "username": "staff",
@@ -88,7 +119,8 @@
           "value": "Demo-local-123",
           "temporary": false
         }
-      ]
+      ],
+      "id": "8a73bf8a-6970-4481-9c24-b269b71193ce"
     }
   ]
 }

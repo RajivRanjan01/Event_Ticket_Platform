@@ -18,9 +18,9 @@ public class Models {
         @AssertTrue(message="Supply exactly one ticketId or code")
         public boolean isValid() { return (ticketId == null) != (code == null); }
     }
-    public record TypeView(UUID id, String name, BigDecimal price, int remaining) {
+    public record TypeView(UUID id, String name, BigDecimal price, int remaining, int capacity) {
         static TypeView of(TicketType t) {
-            return new TypeView(t.getId(), t.getName(), t.getPrice(), t.getCapacity()-t.getSold());
+            return new TypeView(t.getId(), t.getName(), t.getPrice(), t.getCapacity()-t.getSold(), t.getCapacity());
         }
     }
     public record EventView(UUID id, String name, String venue, LocalDateTime start, LocalDateTime endDate,
@@ -33,12 +33,14 @@ public class Models {
         }
     }
     public record TicketView(UUID id, UUID eventId, UUID ticketTypeId, BigDecimal price,
-                             TicketStatusEnum status, UUID code) {
+                             TicketStatusEnum status, UUID code, String eventName, String venue,
+                             LocalDateTime start, String typeName) {
         static TicketView of(Ticket t) {
             var type = t.getTicketType();
             var event = type.getEvent();
             var status = event.getStatus() == EventStatusEnum.CANCELLED ? TicketStatusEnum.CANCELLED : t.getStatus();
-            return new TicketView(t.getId(), event.getId(), type.getId(), t.getPrice(), status, t.getValidationCode());
+            return new TicketView(t.getId(), event.getId(), type.getId(), t.getPrice(), status, t.getValidationCode(),
+                    event.getName(), event.getVenue(), event.getStart(), type.getName());
         }
     }
     public record Stats(long sold, BigDecimal gross) {}

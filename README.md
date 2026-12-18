@@ -139,6 +139,7 @@ Base URL is `http://localhost:18080/api/v1`. Send JSON. Lists support zero-based
 | Public | GET | `/published-events/{id}` | Event details, prices and remaining inventory |
 | Organizer | GET | `/events` | List own events |
 | Organizer | POST | `/events` | Create a draft |
+| Organizer | GET | `/events/{id}` | Load an owned event and its ticket types for editing |
 | Organizer | PUT | `/events/{id}` | Replace event details |
 | Organizer | POST | `/events/{id}/publish` | Publish a draft |
 | Organizer | POST | `/events/{id}/cancel` | Cancel permanently |
@@ -241,6 +242,10 @@ docker compose up -d postgres keycloak
 ```
 
 Stop the stack with `docker compose down`. PostgreSQL data remains in a named volume.
+
+### Encore browser client
+
+The realm includes a separate public client named `event-ticket-platform-app`. The React frontend uses authorization code with PKCE S256, the callback `http://localhost:5173/callback` and the API audience `ticket-api`. Browser login requires the updated realm import. The three demo users have stable subject IDs so fresh imports keep the same ownership references.
 
 ## Deployment boundaries
 

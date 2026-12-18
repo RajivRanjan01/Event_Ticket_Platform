@@ -50,6 +50,10 @@ public class TicketService {
         return events.findByOrganiserId(owner, page).map(EventView::of);
     }
 
+    public EventView details(UUID owner, UUID id) {
+        return EventView.of(owned(id, owner));
+    }
+
     public EventView save(UUID owner, UUID id, EventInput input) {
         Event e = id == null ? new Event() : owned(id, owner);
         if (e.getStatus()==CANCELLED) throw new ResponseStatusException(CONFLICT, "Event cancelled");

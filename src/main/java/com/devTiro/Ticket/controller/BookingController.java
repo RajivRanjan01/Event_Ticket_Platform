@@ -32,6 +32,11 @@ public class BookingController {
         return service.save(subject(p), null, body);
     }
 
+    @GetMapping("/events/{id}")
+    public EventView event(Principal p, @PathVariable UUID id) {
+        return service.details(subject(p), id);
+    }
+
     @PutMapping("/events/{id}")
     public EventView update(Principal p, @PathVariable UUID id, @Valid @RequestBody EventInput body) {
         return service.save(subject(p), id, body);
