@@ -1,0 +1,94 @@
+{
+  "realm": "event-ticket-platform",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "ORGANIZER"
+      },
+      {
+        "name": "ATTENDEE"
+      },
+      {
+        "name": "STAFF"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ticket-api",
+      "publicClient": true,
+      "enabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ticket-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "organizer",
+      "firstName": "Demo",
+      "lastName": "ORGANIZER",
+      "email": "organizer@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "ORGANIZER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-local-123",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "attendee",
+      "firstName": "Demo",
+      "lastName": "ATTENDEE",
+      "email": "attendee@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "ATTENDEE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-local-123",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "staff",
+      "firstName": "Demo",
+      "lastName": "STAFF",
+      "email": "staff@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "STAFF"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-local-123",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

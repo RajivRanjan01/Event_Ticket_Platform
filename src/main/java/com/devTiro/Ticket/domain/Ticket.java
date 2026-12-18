@@ -1,65 +1,33 @@
 package com.devTiro.Ticket.domain;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 @Entity
-@Table(name = "tickets")
+@Table(name="tickets")
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Ticket {
-
-    @Id
-    @Column(name = "id",nullable = false,updatable = false)
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Id @GeneratedValue(strategy=GenerationType.UUID)
     private UUID id;
-
-    @Column(name = "status",nullable = false)
-    @Enumerated(EnumType.STRING)
-    private TicketStatusEnum status;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ticket_type_id")
+    @ManyToOne(fetch=FetchType.LAZY)
     private TicketType ticketType;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "purchaser_id")
-    private User purchaser;
-
-    @OneToMany(mappedBy = "ticket",cascade = CascadeType.ALL)
-    private List<TicketValidation> validations = new ArrayList<>();
-
-    @OneToMany(mappedBy = "ticket",cascade = CascadeType.ALL)
-    private List<QrCode> qrCodes = new ArrayList<>();
-
+    private UUID purchaserId;
+    private String requestKey;
+    private UUID validationCode = UUID.randomUUID();
+    private BigDecimal price;
+    private UUID checkedBy;
+    private LocalDateTime checkedAt;
+    @Enumerated(EnumType.STRING)
+    private TicketStatusEnum status = TicketStatusEnum.PURCHASED;
     @CreatedDate
-    @Column(name = "created_at",updatable = false,nullable = false)
     private LocalDateTime createdAt;
-
     @LastModifiedDate
-    @Column(name = "updated_at",nullable = false)
-    private LocalDateTime updated;
-
-    @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        Ticket ticket = (Ticket) o;
-        return Objects.equals(id, ticket.id) && status == ticket.status && Objects.equals(createdAt, ticket.createdAt) && Objects.equals(updated, ticket.updated);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id, status, createdAt, updated);
-    }
+    private LocalDateTime updatedAt;
 }

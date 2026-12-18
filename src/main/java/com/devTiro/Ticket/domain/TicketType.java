@@ -1,65 +1,29 @@
 package com.devTiro.Ticket.domain;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 @Entity
-@Table(name = "ticket_types")
-@NoArgsConstructor
+@Table(name="ticket_types")
 @Getter
 @Setter
-@AllArgsConstructor
-@Builder
 public class TicketType {
-
-    @Id
-    @Column(name = "id",nullable = false,updatable = false)
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Id @GeneratedValue(strategy=GenerationType.UUID)
     private UUID id;
-
-    @Column(name = "name",nullable = false)
-    private String name ;
-
-    @Column(name = "price",nullable = false)
-    private Double price;
-
-    @Column(name = "total_available")
-    private Integer totalAvailable;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "event_id"
-    )
+    @ManyToOne(fetch=FetchType.LAZY)
     private Event event;
-
-    @OneToMany(mappedBy = "ticketType",cascade = CascadeType.ALL)
-    private List<Ticket> tickets = new ArrayList<>();
-
+    private String name;
+    private BigDecimal price;
+    private int capacity;
+    private int sold;
     @CreatedDate
-    @Column(name = "created_at",updatable = false,nullable = false)
     private LocalDateTime createdAt;
-
     @LastModifiedDate
-    @Column(name = "updated_at",nullable = false)
-    private LocalDateTime updated;
-
-    @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        TicketType that = (TicketType) o;
-        return Objects.equals(id, that.id) && Objects.equals(name, that.name) && Objects.equals(price, that.price) && Objects.equals(totalAvailable, that.totalAvailable) && Objects.equals(createdAt, that.createdAt) && Objects.equals(updated, that.updated);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id, name, price, totalAvailable, createdAt, updated);
-    }
+    private LocalDateTime updatedAt;
 }

@@ -1,16 +1,15 @@
 package com.devTiro.Ticket.repositories;
 
-import com.devTiro.Ticket.domain.Event;
-import com.devTiro.Ticket.domain.EventStatusEnum;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import com.devTiro.Ticket.domain.*;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.*;
+import java.util.*;
 
-import java.util.UUID;
-
-@Repository
 public interface EventRepository extends JpaRepository<Event, UUID> {
+    Page<Event> findByStatusAndNameContainingIgnoreCase(EventStatusEnum status, String q, Pageable page);
+    Page<Event> findByOrganiserId(UUID owner, Pageable page);
 
-    Page<Event> findByStatus(EventStatusEnum status, Pageable pageable);
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> lock(UUID id);
 }
