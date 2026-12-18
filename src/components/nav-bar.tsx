@@ -1,65 +1,96 @@
-import { useAuth } from "react-oidc-context";
-import { Avatar, AvatarFallback } from "./ui/avatar";
+import { Link, NavLink, useNavigate, useSearchParams } from "react-router";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { LogOut } from "lucide-react";
+  Heart,
+  Search,
+  LogOut,
+  AudioLines,
+  ArrowUpRight,
+  Menu,
+  X,
+} from "lucide-react";
+import { useState } from "react";
 import { useRoles } from "@/hooks/use-roles";
-import { Link } from "react-router";
-
-const NavBar: React.FC = () => {
-  const { user, signoutRedirect } = useAuth();
-  const { isOrganizer } = useRoles();
-
+import { destinations } from "@/domain/domain";
+export default function Nav() {
+  const { auth, token, roles } = useRoles();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [open, toggle] = useState(false);
+  const [error, setError] = useState(false);
   return (
-    <div className="bg-gray-950 border-b border-gray-800 text-white">
-      <div className="container mx-auto p-4">
-        <div className="flex justify-between items-center">
-          <div className="flex gap-10 md:gap-20 items-center">
-            <h1 className="text-xl font-bold">Event Ticket Platform</h1>
-            <div className="text-gray-300 flex gap-8">
-              {isOrganizer && <Link to="/dashboard/events">Events</Link>}
-              <Link to="/dashboard/tickets">Tickets</Link>
-            </div>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-gray-700">
-                  {user?.profile?.preferred_username?.slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="w-56 bg-gray-900 border-gray-700 text-white"
-              align="end"
-            >
-              <DropdownMenuLabel className="font-normal">
-                <p className="text-sm font-medium">
-                  {user?.profile?.preferred_username}
-                </p>
-                <p className="text-sm text-gray-400">{user?.profile?.email}</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="hover:bg-gray-800"
-                onClick={() => signoutRedirect()}
-              >
-                <LogOut />
-                <span>Log Out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+    <header>
+      <div className="top">
+        <Link className="brand" to="/" onClick={() => toggle(false)}>
+          <AudioLines />
+          Encore
+        </Link>
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            toggle(false);
+            const q = String(new FormData(e.currentTarget).get("q")).trim();
+            navigate(q ? "/?q=" + encodeURIComponent(q) : "/");
+          }}
+        >
+          <Search />
+          <input
+            type="search"
+            key={params.get("q")}
+            defaultValue={params.get("q") || ""}
+            name="q"
+            placeholder="Search events or venues"
+            aria-label="Search events or venues"
+          />
+        </form>
+        <nav className={open ? "open" : ""} onClick={() => toggle(false)}>
+          <NavLink to="/">Discover</NavLink>
+          <NavLink to="/saved">
+            <Heart /> Saved
+          </NavLink>
+          {!token && <NavLink to="/organizers">For organizers</NavLink>}
+          {roles.map((r) => (
+            <NavLink key={r} to={destinations[r]}>
+              {r === "ATTENDEE"
+                ? "My tickets"
+                : r === "STAFF"
+                  ? "Check-in"
+                  : "My events"}
+            </NavLink>
+          ))}
+        </nav>
+        {token ? (
+          <button
+            className="light"
+            title={"Sign out · " + auth.user?.profile.preferred_username}
+            onClick={() =>
+              auth.signoutRedirect().catch(() => auth.removeUser())
+            }
+          >
+            <LogOut />
+            Sign out
+          </button>
+        ) : (
+          <button
+            disabled={auth.isLoading}
+            onClick={() => {
+              setError(false);
+              auth.signinRedirect().catch(() => setError(true));
+            }}
+          >
+            Sign in <ArrowUpRight />
+          </button>
+        )}
+        <button
+          className="mobile light"
+          aria-label="Menu"
+          aria-expanded={open}
+          onClick={() => toggle(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
       </div>
-    </div>
+      {error && <p role="alert">Could not reach Keycloak. Please try again.</p>}
+    </header>
   );
-};
-
-export default NavBar;
+}

@@ -1,143 +1,107 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Scanner } from "@yudiel/react-qr-scanner";
-import {
-  TicketValidationMethod,
-  TicketValidationStatus,
-} from "@/domain/domain";
-import { AlertCircle, Check, X } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { validateTicket } from "@/lib/api";
-import { useAuth } from "react-oidc-context";
-
-const DashboardValidateQrPage: React.FC = () => {
-  const { isLoading, user } = useAuth();
-  const [isManual, setIsManual] = useState(false);
-  const [data, setData] = useState<string | undefined>();
-  const [error, setError] = useState<string | undefined>();
-  const [validationStatus, setValidationStatus] = useState<
-    TicketValidationStatus | undefined
-  >();
-
-  const handleReset = () => {
-    setIsManual(false);
-    setData(undefined);
-    setError(undefined);
-    setValidationStatus(undefined);
-  };
-
-  const handleError = (err: unknown) => {
-    if (err instanceof Error) {
-      setError(err.message);
-    } else if (typeof err === "string") {
-      setError(err);
-    } else {
-      setError("An unknown error occurred");
-    }
-  };
-
-  const handleValidate = async (id: string, method: TicketValidationMethod) => {
-    if (!user?.access_token) {
-      return;
-    }
+import { ScanLine, CheckCircle2 } from "lucide-react";
+import { request } from "@/lib/api";
+import { useRoles } from "@/hooks/use-roles";
+export default function CheckIn() {
+  const { token } = useRoles();
+  const lock = useRef(false);
+  const [camera, enable] = useState(false);
+  const [message, notify] = useState("");
+  const [busy, set] = useState(false);
+  async function scan(value: string, type = "code") {
+    if (lock.current) return;
+    lock.current = true;
+    enable(false);
+    set(true);
     try {
-      const response = await validateTicket(user.access_token, {
-        id,
-        method,
-      });
-      setValidationStatus(response.status);
+      if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value.trim()))
+        throw Error("Enter a valid UUID.");
+      await request("check-ins", token, "POST", { [type]: value.trim() });
+      notify("Admitted");
     } catch (err) {
-      handleError(err);
+      notify((err as Error).message);
+    } finally {
+      set(false);
     }
-  };
-
-  if (isLoading || !user?.access_token) {
-    <p>Loading...</p>;
   }
-
   return (
-    <div className="min-h-screen bg-black text-white flex justify-center items-center">
-      <div
-        className="border border-gray-400 max-w-sm
-w-full p-4"
-      >
-        {error && (
-          <div className="min-h-screen bg-black text-white">
-            <Alert variant="destructive" className="bg-gray-900 border-red-700">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          </div>
-        )}
-        {/* Scanner Viewport */}
-        <div className="rounded-lg overflow-hidden mx-auto mb-8 relative">
-          <Scanner
-            key={`scanner-${data}-${validationStatus}`}
-            onScan={(result) => {
-              if (result) {
-                const qrCodeId = result[0].rawValue;
-                setData(qrCodeId);
-                handleValidate(qrCodeId, TicketValidationMethod.QR_SCAN);
-              }
-            }}
-            onError={handleError}
-          />
-
-          {validationStatus && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              {validationStatus === TicketValidationStatus.VALID ? (
-                <div className="bg-green-500 rounded-full p-4">
-                  <Check className="w-20 h-20" />
-                </div>
-              ) : (
-                <div className="bg-red-500 rounded-full p-4">
-                  <X className="w-20 h-20" />
-                </div>
-              )}
-            </div>
+    <section className="panel narrow">
+      <small>STAFF</small>
+      <h1>Guest check-in</h1>
+      {message ? (
+        <div role="status">
+          {message === "Admitted" ? (
+            <h2>
+              <CheckCircle2 /> Guest admitted
+            </h2>
+          ) : (
+            <p role="alert">{message}</p>
           )}
+          <button
+            onClick={() => {
+              lock.current = false;
+              notify("");
+            }}
+          >
+            Check next ticket
+          </button>
         </div>
-
-        {isManual ? (
-          <div className="pb-8">
-            <Input
-              className="w-full text-white text-lg mb-8"
-              onChange={(e) => setData(e.target.value)}
-            />
-            <Button
-              className="bg-purple-500 w-full h-[80px] hover:bg-purple-800"
-              onClick={() =>
-                handleValidate(data || "", TicketValidationMethod.MANUAL)
-              }
-            >
-              Submit
-            </Button>
-          </div>
-        ) : (
-          <div>
-            <div className="border-white border-2 h-12 rounded-md font-mono flex justify-center items-center">
-              <span>{data || "Scan for Result"}</span>
-            </div>
-            <Button
-              className="bg-gray-900 hover:bg-gray-600 border-gray-500 border-2 w-full h-[80px] text-xl my-8"
-              onClick={() => setIsManual(true)}
-            >
-              Manual
-            </Button>
-          </div>
-        )}
-
-        <Button
-          className="bg-gray-500 hover:bg-gray-800 w-full h-[80px] text-xl my-8"
-          onClick={handleReset}
-        >
-          Reset
-        </Button>
-      </div>
-    </div>
+      ) : busy ? (
+        <p>Checking ticket…</p>
+      ) : camera ? (
+        <>
+          <Scanner
+            formats={["qr_code"]}
+            onScan={(items) => {
+              if (items[0]) scan(items[0].rawValue);
+            }}
+            onError={() => {
+              enable(false);
+              notify(
+                "Camera unavailable. Check permissions or enter a ticket ID.",
+              );
+            }}
+          />
+          <button className="light" onClick={() => enable(false)}>
+            Stop camera
+          </button>
+        </>
+      ) : (
+        <>
+          <p>Scanning a valid QR code checks the guest in immediately.</p>
+          <button onClick={() => enable(true)}>
+            <ScanLine />
+            Scan QR code
+          </button>
+          <form
+            className="line"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              scan(String(data.get("value")), String(data.get("type")));
+            }}
+          >
+            <label>
+              Manual entry
+              <select name="type">
+                <option value="ticketId">Ticket ID</option>
+                <option value="code">QR payload</option>
+              </select>
+            </label>
+            <label>
+              Ticket ID or code
+              <input
+                required
+                autoComplete="off"
+                name="value"
+                placeholder="Paste UUID"
+              />
+            </label>
+            <button>Check in guest</button>
+          </form>
+        </>
+      )}
+    </section>
   );
-};
-
-export default DashboardValidateQrPage;
+}

@@ -1,30 +1,19 @@
-import { useEffect } from "react";
-import { useAuth } from "react-oidc-context";
-import { useNavigate } from "react-router";
-
-const CallbackPage: React.FC = () => {
-  const { isLoading, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    if (isAuthenticated) {
-      const redirectPath = localStorage.getItem("redirectPath");
-      if (redirectPath) {
-        localStorage.removeItem("redirectPath");
-        navigate(redirectPath);
+import { Navigate } from "react-router";
+import { useRoles } from "@/hooks/use-roles";
+import Login from "./login-page";
+export default function Callback() {
+  const { auth, token } = useRoles();
+  if (auth.isLoading) return <p>Finishing sign-in…</p>;
+  if (!token) return <Login />;
+  const path = auth.user?.state;
+  return (
+    <Navigate
+      replace
+      to={
+        typeof path === "string" && /^\/(events|dashboard)\//.test(path)
+          ? path
+          : "/dashboard"
       }
-    }
-  }, [isLoading, isAuthenticated, navigate]);
-
-  if (isLoading) {
-    return <p>Processing login...</p>;
-  }
-
-  return <p>Completing login...</p>;
-};
-
-export default CallbackPage;
+    />
+  );
+}

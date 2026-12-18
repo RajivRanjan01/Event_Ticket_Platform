@@ -1,123 +1,62 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { purchaseTicket } from "@/lib/api";
-import { CheckCircle, CreditCard } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useAuth } from "react-oidc-context";
-import { useNavigate, useParams } from "react-router";
-
-const PurchaseTicketPage: React.FC = () => {
+import { useState } from "react";
+import { useParams, useNavigate, Link } from "react-router";
+import { type Show, type Pass, money, when } from "@/domain/domain";
+import { useRoles } from "@/hooks/use-roles";
+import { request, useData } from "@/lib/api";
+import State from "@/components/state";
+export default function Purchase() {
   const { eventId, ticketTypeId } = useParams();
-  const { isLoading, user } = useAuth();
+  const { token, auth } = useRoles();
   const navigate = useNavigate();
-  const [error, setError] = useState<string | undefined>();
-  const [isPurchaseSuccess, setIsPurchaseASuccess] = useState(false);
-
-  useEffect(() => {
-    if (!isPurchaseSuccess) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      navigate("/");
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [isPurchaseSuccess]);
-
-  const handlePurchase = async () => {
-    if (isLoading || !user?.access_token || !eventId || !ticketTypeId) {
-      return;
-    }
+  const [busy, set] = useState(false);
+  const [error, show] = useState("");
+  const state = useData<Show>("published-events/" + eventId);
+  const e = state.data;
+  if (!e) return <State {...state} />;
+  const tier = e.ticketTypes.find((t) => t.id === ticketTypeId);
+  if (!tier) return <p>Unknown ticket type.</p>;
+  async function book() {
+    set(true);
     try {
-      await purchaseTicket(user.access_token, eventId, ticketTypeId);
-      setIsPurchaseASuccess(true);
+      const storage = "booking:" + auth.user?.profile.sub + ":" + ticketTypeId;
+      const key = sessionStorage.getItem(storage) || crypto.randomUUID();
+      sessionStorage.setItem(storage, key);
+      const ticket = await request<Pass>(
+        "tickets",
+        token,
+        "POST",
+        { ticketTypeId },
+        key,
+      );
+      sessionStorage.removeItem(storage);
+      navigate("/dashboard/tickets/" + ticket.id, { replace: true });
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else if (typeof err === "string") {
-        setError(err);
-      } else {
-        setError("An unknown error occurred");
-      }
+      show((err as Error).message);
+      set(false);
     }
-  };
-
-  if (isPurchaseSuccess) {
-    return (
-      <div className="bg-black min-h-screen text-white flex items-center">
-        <div className="max-w-md mx-auto p-8 text-center">
-          <div className="bg-white p-8 rounded-lg border border-gray-200 shadow-sm text-black">
-            <div className="space-y-2">
-              <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
-              <h2 className="text-2xl font-bold text-green-600">Thank you!</h2>
-              <p className="text-gray-600">
-                Your ticket purchase was successful.
-              </p>
-              <p className="text-gray-600 text-sm">
-                Redirecting to home page in a few seconds...
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
   }
-
   return (
-    <div className="bg-black min-h-screen text-white">
-      <div className="max-w-md mx-auto py-20">
-        <div className="bg-white border-gray-300 shadow-sm border rounded-lg space-y-4 p-6">
-          {error && (
-            <div className="border border-red-200 rounded-lg p-4 bg-red-50">
-              <div className="text-red-500 text-sm">
-                <strong>Error:</strong> {error}
-              </div>
-            </div>
-          )}
-
-          {/* Credit Card Number */}
-          <div className="space-y-2">
-            <Label className="text-gray-600">Credit Card Number</Label>
-            <div className="relative">
-              <Input
-                type="text"
-                placeholder="1234 5678 9012 3456"
-                maxLength={19}
-                className="bg-gray-200 text-black pl-10"
-              />
-              <CreditCard className="absolute h-4 w-4 text-gray-400 top-2.5 left-3" />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-gray-600">Cardholder Name </Label>
-            <div className="relative">
-              <Input
-                type="text"
-                placeholder="John Smith"
-                className="bg-gray-200 text-black pl-10"
-              />
-              <CreditCard className="absolute h-4 w-4 text-gray-400 top-2.5 left-3" />
-            </div>
-          </div>
-
-          <div className="flex justify-center">
-            <Button
-              className="bg-purple-500 hover:bg-purple-800 cursor-pointer"
-              onClick={handlePurchase}
-            >
-              Purchase Ticket
-            </Button>
-          </div>
-
-          <div className="text-gray-500 text-xs flex items-center justify-center">
-            This is a mock page, no payment details should be entered.
-          </div>
-        </div>
+    <section className="panel narrow">
+      <small>CHECKOUT</small>
+      <h1>Confirm booking</h1>
+      <h3>{e.name}</h3>
+      <p>
+        {when(e.start)} · {e.venue}
+      </p>
+      <div className="between line">
+        <span>1 × {tier.name}</span>
+        <strong>{money(tier.price)}</strong>
       </div>
-    </div>
+      <p>
+        This reservation issues a ticket immediately. No payment will be taken.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="row">
+        <button disabled={busy} onClick={book}>
+          {busy ? "Booking…" : "Confirm ticket"}
+        </button>
+        <Link to={"/events/" + eventId}>Go back</Link>
+      </div>
+    </section>
   );
-};
-
-export default PurchaseTicketPage;
+}

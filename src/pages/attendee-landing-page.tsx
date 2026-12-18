@@ -1,152 +1,218 @@
-import { useAuth } from "react-oidc-context";
-import { Button } from "../components/ui/button";
-import { useNavigate } from "react-router";
-import { Input } from "@/components/ui/input";
-import { AlertCircle, Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { PublishedEventSummary, SpringBootPagination } from "@/domain/domain";
-import { listPublishedEvents, searchPublishedEvents } from "@/lib/api";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import PublishedEventCard from "@/components/published-event-card";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  MapPin,
+  ArrowRight,
+  SlidersHorizontal,
+  LayoutGrid,
+  Music2,
+  Mic,
+  Utensils,
+  Laptop,
+  Star,
+} from "lucide-react";
+import { useData } from "@/lib/api";
+import { type Show, when, category, date } from "@/domain/domain";
+import Card from "@/components/published-event-card";
+import Artwork from "@/components/random-event-image";
+import State from "@/components/state";
 import { SimplePagination } from "@/components/simple-pagination";
-
-const AttendeeLandingPage: React.FC = () => {
-  const { isAuthenticated, isLoading, signinRedirect, signoutRedirect } =
-    useAuth();
-
-  const navigate = useNavigate();
-
-  const [page, setPage] = useState(0);
-  const [publishedEvents, setPublishedEvents] = useState<
-    SpringBootPagination<PublishedEventSummary> | undefined
-  >();
-  const [error, setError] = useState<string | undefined>();
-  const [query, setQuery] = useState<string | undefined>();
-
-  useEffect(() => {
-    if (query && query.length > 0) {
-      queryPublishedEvents();
-    } else {
-      refreshPublishedEvents();
-    }
-  }, [page]);
-
-  const refreshPublishedEvents = async () => {
-    try {
-      setPublishedEvents(await listPublishedEvents(page));
-    } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else if (typeof err === "string") {
-        setError(err);
-      } else {
-        setError("An unknown error has occurred");
-      }
-    }
-  };
-
-  const queryPublishedEvents = async () => {
-    if (!query) {
-      await refreshPublishedEvents();
-    }
-
-    try {
-      setPublishedEvents(await searchPublishedEvents(query, page));
-    } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else if (typeof err === "string") {
-        setError(err);
-      } else {
-        setError("An unknown error has occurred");
-      }
-    }
-  };
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-black text-white">
-        <Alert variant="destructive" className="bg-gray-900 border-red-700">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return <p>Loading...</p>;
-  }
-
+const filters = [
+  ["All events", LayoutGrid],
+  ["Music", Music2],
+  ["Tech", Laptop],
+  ["Comedy", Mic],
+  ["Food", Utensils],
+] as const;
+function Featured({ shows }: { shows: Show[] }) {
+  const [position, go] = useState(0);
+  const index = position % shows.length;
+  const e = shows[index];
   return (
-    <div className="bg-black min-h-screen text-white">
-      {/* Nav */}
-      <div className="flex justify-end p-4 container mx-auto">
-        {isAuthenticated ? (
-          <div className="flex gap-4">
-            <Button
-              onClick={() => navigate("/dashboard")}
-              className="cursor-pointer"
-            >
-              Dashboard
-            </Button>
-            <Button
-              className="cursor-pointer"
-              onClick={() => signoutRedirect()}
-            >
-              Log out
-            </Button>
-          </div>
-        ) : (
-          <div className="flex gap-4">
-            <Button className="cursor-pointer" onClick={() => signinRedirect()}>
-              Log in
-            </Button>
-          </div>
-        )}
-      </div>
-      {/* Hero */}
-      <div className="container mx-auto px-4 mb-8">
-        <div className="bg-[url(/organizers-landing-hero.png)] bg-cover min-h-[200px] rounded-lg bg-bottom md:min-h-[250px]">
-          <div className="bg-black/45 min-h-[200px] md:min-h-[250px] p-15 md:p-20">
-            <h1 className="text-2xl font-bold mb-4">
-              Find Tickets to Your Next Event
-            </h1>
-            <div className="flex gap-2 max-w-lg">
-              <Input
-                className="bg-white text-black"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <Button onClick={queryPublishedEvents}>
-                <Search />
-              </Button>
-            </div>
-          </div>
+    <section className="hero" aria-label="Featured events">
+      <Artwork name={e.name} />
+      <div className="heroText">
+        <small>
+          <Star fill="currentColor" /> Featured event
+        </small>
+        <h1>{e.name}</h1>
+        <div className="facts">
+          <span>
+            <CalendarDays />
+            {when(e.start)}
+          </span>
+          <span>
+            <MapPin />
+            {e.venue}
+          </span>
         </div>
+        <Link className="btn white" to={"/events/" + e.id}>
+          Get tickets <ArrowRight />
+        </Link>
       </div>
-
-      {/* Published Event Cards */}
-      <div className="grid grid-cols-2 gap-4 px-4 md:grid-cols-4">
-        {publishedEvents?.content?.map((publishedEvent) => (
-          <PublishedEventCard
-            publishedEvent={publishedEvent}
-            key={publishedEvent.id}
+      {shows.length > 1 && (
+        <>
+          <div className="dots">
+            {shows.map((s, i) => (
+              <button
+                key={s.id}
+                aria-label={"Show " + s.name}
+                aria-pressed={index === i}
+                onClick={() => go(i)}
+              />
+            ))}
+          </div>
+          <div className="arrows">
+            <button
+              aria-label="Previous event"
+              onClick={() => go((index + shows.length - 1) % shows.length)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              aria-label="Next event"
+              onClick={() => go((index + 1) % shows.length)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+export default function Home({ savedOnly = false }: { savedOnly?: boolean }) {
+  const state = useData<Show[]>("published-events", undefined, true);
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const filter = params.get("type") || "All events";
+  const sort = params.get("sort") || "Recommended";
+  const page = Math.max(0, Number(params.get("page")) || 0);
+  function change(k: string, v: string) {
+    const p = new URLSearchParams(params);
+    p.delete("page");
+    p.set(k, v);
+    setParams(p);
+  }
+  const [saved, save] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem("encore:saved") || "[]"),
+  );
+  function toggle(id: string) {
+    const updated = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
+    localStorage.setItem("encore:saved", JSON.stringify(updated));
+    save(updated);
+  }
+  if (!state.data) return <State {...state} />;
+  const events = state.data
+    .filter((e) => date(e.endDate).getTime() > Date.now())
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const showHero = !savedOnly && !query && events.length > 0;
+  const featured = events.slice(0, 4);
+  const matches = events.filter(
+    (e) =>
+      (!savedOnly || saved.includes(e.id)) &&
+      (filter === "All events" || filter === category(e.name)) &&
+      (e.name + " " + e.venue).toLowerCase().includes(query.toLowerCase()),
+  );
+  if (sort === "Lowest price") {
+    const price = (e: Show) =>
+      Math.min(...e.ticketTypes.filter((t) => t.remaining).map((t) => t.price));
+    matches.sort((a, b) => price(a) - price(b));
+  }
+  if (sort === "Latest") matches.reverse();
+  if (
+    sort === "Recommended" &&
+    showHero &&
+    matches.length > 4 &&
+    matches[0] === featured[0]
+  )
+    matches.push(matches.shift()!);
+  const current = Math.min(
+    page,
+    Math.max(0, Math.ceil(matches.length / 8) - 1),
+  );
+  return (
+    <>
+      {showHero && <Featured shows={featured} />}
+      <div className="between section">
+        <h2>
+          {savedOnly
+            ? "Saved events"
+            : query
+              ? "Results for “" + query + "”"
+              : "Explore events"}
+        </h2>
+        <label className="sort">
+          <SlidersHorizontal />
+          <select
+            aria-label="Sort events"
+            value={sort}
+            onChange={(e) => change("sort", e.target.value)}
+          >
+            <option>Recommended</option>
+            <option>Soonest</option>
+            <option>Latest</option>
+            <option>Lowest price</option>
+          </select>
+        </label>
+      </div>
+      <div className="chips">
+        {filters.map(([name, Icon]) => (
+          <button
+            className="light"
+            aria-pressed={filter === name}
+            key={name}
+            onClick={() => change("type", name)}
+          >
+            <Icon />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="grid">
+        {matches.slice(current * 8, current * 8 + 8).map((e) => (
+          <Card
+            key={e.id}
+            event={e}
+            saved={saved.includes(e.id)}
+            toggle={() => toggle(e.id)}
           />
         ))}
       </div>
-
-      {publishedEvents && (
-        <div className="w-full flex justify-center py-8">
-          <SimplePagination
-            pagination={publishedEvents}
-            onPageChange={setPage}
-          />{" "}
+      {!matches.length && (
+        <div className="empty">
+          <h2>
+            {savedOnly
+              ? "No saved events here"
+              : events.length
+                ? "No matching events"
+                : "No upcoming events"}
+          </h2>
+          <p>
+            {savedOnly
+              ? "Tap the heart on an event to keep it on this device."
+              : events.length
+                ? "Try a different search or category."
+                : "Published events will appear here."}
+          </p>
+          <Link to={events.length ? "/" : "/organizers"}>
+            {events.length ? "Explore all events" : "Host an event"} →
+          </Link>
         </div>
       )}
-    </div>
+      <SimplePagination
+        page={current}
+        count={Math.ceil(matches.length / 8)}
+        onChange={(n) => {
+          change("page", String(n));
+          window.scrollTo(0, 0);
+        }}
+      />
+    </>
   );
-};
-
-export default AttendeeLandingPage;
+}

@@ -9,9 +9,13 @@
     "format": "prettier . --write",
     "mocks": "npx json-server db.json",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test encore.spec.ts",
+    "demo": "node demo.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-avatar": "^1.1.9",
     "@radix-ui/react-dialog": "^1.1.13",
@@ -30,6 +34,7 @@
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.503.0",
     "oidc-client-ts": "^3.2.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-day-picker": "^8.10.1",
     "react-dom": "^19.0.0",
@@ -41,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
+    "@playwright/test": "^1.66.1",
     "@types/jwt-decode": "^2.2.1",
     "@types/node": "^22.14.1",
     "@types/react": "^19.0.10",

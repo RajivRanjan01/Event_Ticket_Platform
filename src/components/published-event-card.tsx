@@ -1,57 +1,59 @@
-import { PublishedEventSummary } from "@/domain/domain";
-import { Card } from "./ui/card";
-import { Calendar, Heart, MapPin, Share2 } from "lucide-react";
-import { format } from "date-fns";
 import { Link } from "react-router";
-import RandomEventImage from "./random-event-image";
-
-interface PublishedEventCardProperties {
-  publishedEvent: PublishedEventSummary;
-}
-
-const PublishedEventCard: React.FC<PublishedEventCardProperties> = ({
-  publishedEvent,
-}) => {
+import { Heart, MapPin } from "lucide-react";
+import { type Show, money, date, category } from "@/domain/domain";
+import Artwork from "./random-event-image";
+export default function Card({
+  event: e,
+  saved,
+  toggle,
+}: {
+  event: Show;
+  saved: boolean;
+  toggle: () => void;
+}) {
+  const d = date(e.start);
+  const available = e.ticketTypes.filter((t) => t.remaining);
   return (
-    <Link to={`/events/${publishedEvent.id}`}>
-      <Card className="py-0 overflow-hidden max-w-[240px] gap-2">
-        {/* Card Image */}
-        <div className="h-[140px]">
-          <RandomEventImage />
-        </div>
-        <div className="px-2">
-          <h3 className="text-lg font-medium">{publishedEvent.name}</h3>
-        </div>
-        <div className="px-2">
-          <div className="flex gap-2 text-sm mb-2 text-gray-500">
-            <MapPin className="w-5" /> {publishedEvent.venue}
-          </div>
-          <div className="flex gap-2 text-sm mb-2 text-gray-500">
-            {publishedEvent.start && publishedEvent.end ? (
-              <div className="flex gap-2">
-                <Calendar className="w-5" />{" "}
-                {format(publishedEvent.start, "PP")} -{" "}
-                {format(publishedEvent.end, "PP")}
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <Calendar />
-                Dates TBD
-              </div>
-            )}
-          </div>
-          <div className="flex justify-between p-2 border-t text-gray-500">
-            <button className="cursor-pointer">
-              <Heart />
-            </button>
-            <button className="cursor-pointer">
-              <Share2 />
-            </button>
+    <article className="card">
+      <Link to={"/events/" + e.id}>
+        <div className="cover">
+          <Artwork name={e.name} />
+          <div className="stamp">
+            {d.toLocaleString("en", { month: "short" })}
+            <b>{d.getDate()}</b>
           </div>
         </div>
-      </Card>
-    </Link>
+        <div className="cardbody">
+          <small>
+            {category(e.name)} ·{" "}
+            {d.toLocaleTimeString("en-IN", {
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </small>
+          <h3>{e.name}</h3>
+          <p className="meta">
+            <MapPin />
+            {e.venue}
+          </p>
+          <strong>
+            {available.length
+              ? (available.length > 1 ? "From " : "") +
+                money(Math.min(...available.map((t) => t.price)))
+              : e.ticketTypes.length
+                ? "Sold out"
+                : "Tickets coming soon"}
+          </strong>
+        </div>
+      </Link>
+      <button
+        className="save"
+        aria-label={"Save " + e.name}
+        aria-pressed={saved}
+        onClick={toggle}
+      >
+        <Heart fill={saved ? "currentColor" : "none"} />
+      </button>
+    </article>
   );
-};
-
-export default PublishedEventCard;
+}

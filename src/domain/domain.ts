@@ -1,202 +1,74 @@
-export interface ErrorResponse {
-  error: string;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const isErrorResponse = (obj: any): obj is ErrorResponse => {
-  return (
-    obj &&
-    typeof obj === "object" &&
-    "error" in obj &&
-    typeof obj.error === "string"
-  );
+export type Tier = {
+  id: string;
+  name: string;
+  price: number;
+  remaining: number;
+  capacity: number;
 };
-
-export enum EventStatusEnum {
-  DRAFT = "DRAFT",
-  PUBLISHED = "PUBLISHED",
-  CANCELLED = "CANCELLED",
-  COMPLETED = "COMPLETED",
-}
-
-export interface CreateTicketTypeRequest {
+export type Show = {
+  id: string;
   name: string;
-  price: number;
-  description: string;
-  totalAvailable?: number;
-}
-
-export interface CreateEventRequest {
-  name: string;
-  start?: Date;
-  end?: Date;
   venue: string;
-  salesStart?: Date;
-  salesEnd?: Date;
-  status: EventStatusEnum;
-  ticketTypes: CreateTicketTypeRequest[];
-}
-
-export interface UpdateTicketTypeRequest {
-  id: string | undefined;
-  name: string;
-  price: number;
-  description: string;
-  totalAvailable?: number;
-}
-
-export interface UpdateEventRequest {
+  start: string;
+  endDate: string;
+  salesStart: string | null;
+  salesEnd: string | null;
+  status: "PUBLISHED" | "DRAFT" | "CANCELLED";
+  ticketTypes: Tier[];
+};
+export type Pass = {
   id: string;
-  name: string;
-  start?: Date;
-  end?: Date;
-  venue: string;
-  salesStart?: Date;
-  salesEnd?: Date;
-  status: EventStatusEnum;
-  ticketTypes: UpdateTicketTypeRequest[];
-}
-
-export interface TicketTypeSummary {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-  totalAvailable?: number;
-}
-
-export interface EventSummary {
-  id: string;
-  name: string;
-  start?: Date;
-  end?: Date;
-  venue: string;
-  salesStart?: Date;
-  salesEnd?: Date;
-  status: EventStatusEnum;
-  ticketTypes: TicketTypeSummary[];
-}
-
-export interface PublishedEventSummary {
-  id: string;
-  name: string;
-  start?: Date;
-  end?: Date;
-  venue: string;
-}
-
-export interface TicketTypeDetails {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-  totalAvailable?: number;
-}
-
-export interface EventDetails {
-  id: string;
-  name: string;
-  start?: Date;
-  end?: Date;
-  venue: string;
-  salesStart?: Date;
-  salesEnd?: Date;
-  status: EventStatusEnum;
-  ticketTypes: TicketTypeDetails[];
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface SpringBootPagination<T> {
-  content: T[]; // The actual data items for the current page
-  pageable: {
-    sort: {
-      empty: boolean;
-      sorted: boolean;
-      unsorted: boolean;
-    };
-    offset: number;
-    pageNumber: number;
-    pageSize: number;
-    paged: boolean;
-    unpaged: boolean;
-  };
-  last: boolean; // Whether this is the last page
-  totalElements: number; // Total number of items across all pages
-  totalPages: number; // Total number of pages
-  size: number; // Page size (items per page)
-  number: number; // Current page number (zero-based)
-  sort: {
-    empty: boolean;
-    sorted: boolean;
-    unsorted: boolean;
-  };
-  first: boolean; // Whether this is the first page
-  numberOfElements: number; // Number of items in the current page
-  empty: boolean; // Whether the current page has no items
-}
-
-export interface PublishedEventTicketTypeDetails {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-}
-
-export interface PublishedEventDetails {
-  id: string;
-  name: string;
-  start?: Date;
-  end?: Date;
-  venue: string;
-  ticketTypes: PublishedEventTicketTypeDetails[];
-}
-
-export enum TicketStatus {
-  PURCHASED = "PURCHASED",
-  CANCELLED = "CANCELLED",
-}
-
-export interface TicketSummaryTicketType {
-  id: string;
-  name: string;
-  price: number;
-}
-
-export interface TicketSummary {
-  id: string;
-  status: TicketStatus;
-  ticketType: TicketSummaryTicketType;
-}
-
-export interface TicketDetails {
-  id: string;
-  status: TicketStatus;
-  price: number;
-  description: string;
+  eventId: string;
   eventName: string;
-  eventVenue: string;
-  eventStart: Date;
-  eventEnd: Date;
+  typeName: string;
+  start: string;
+  venue: string;
+  status: "USED" | "CANCELLED" | "PURCHASED";
+  price: number;
+  code: string;
+};
+export type Page<T> = { content: T[]; totalPages: number; number: number };
+export type Role = "ORGANIZER" | "ATTENDEE" | "STAFF";
+export const destinations: Record<Role, string> = {
+  ATTENDEE: "/dashboard/tickets",
+  ORGANIZER: "/dashboard/events",
+  STAFF: "/dashboard/validate-qr",
+};
+export const money = (n: number) =>
+  n
+    ? new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: import.meta.env.VITE_CURRENCY || "INR",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(n)
+    : "Free";
+export const date = (s: string) => new Date(s + "Z");
+export const when = (s: string) =>
+  date(s).toLocaleString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+export function category(name: string) {
+  if (/tech|design|dev|summit|code|conference/i.test(name)) return "Tech";
+  if (/comic|comedy|laugh|stand.up/i.test(name)) return "Comedy";
+  if (/food|taste|market|brunch|culinary/i.test(name)) return "Food";
+  if (/live|music|sound|rock|jazz|gig|concert|pulse|indie|acoustic/i.test(name))
+    return "Music";
+  return "Other";
 }
-
-export enum TicketValidationMethod {
-  QR_SCAN = "QR_SCAN",
-  MANUAL = "MANUAL",
+export function art(name: string) {
+  if (/pulse/i.test(name)) return "pulse";
+  return category(name).toLowerCase();
 }
-
-export enum TicketValidationStatus {
-  VALID = "VALID",
-  INVALID = "INVALID",
-  EXPIRED = "EXPIRED",
-}
-
-export interface TicketValidationRequest {
-  id: string;
-  method: TicketValidationMethod;
-}
-
-export interface TicketValidationResponse {
-  ticketId: string;
-  status: TicketValidationStatus;
+export function sales(e: Show) {
+  if (Date.now() >= date(e.salesEnd || e.start).getTime())
+    return "Sales closed";
+  if (e.salesStart && Date.now() < date(e.salesStart).getTime())
+    return "Sales open " + when(e.salesStart);
+  return "";
 }
