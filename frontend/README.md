@@ -8,10 +8,9 @@ React 19, TypeScript and Vite storefront for the Spring Boot ticket service. Bro
 
 ## Run locally
 
-Use Node 22, Docker Compose and the companion **updated** Ticket checkout beside Frontend. The browser requires the event-ticket-platform-app client in the local realm export and the enhanced event and ticket DTOs.
+Use Node 22 and Docker Compose. Start in the [repository root](../README.md#quick-start), which contains the Spring Boot service and the Keycloak realm export.
 
 ```powershell
-cd D:\TIcket\Ticket
 docker compose -p encore up --build -d
 docker compose -p encore logs -f app keycloak
 ```
@@ -19,13 +18,13 @@ docker compose -p encore logs -f app keycloak
 Wait for both services to start, then interrupt log following with Ctrl+C. For an existing development container that imported an older realm, recreate just the disposable Keycloak service with `docker compose -p encore up -d --force-recreate keycloak`. This discards any changes stored only inside that development container.
 
 ```powershell
-cd D:\TIcket\Frontend
+cd frontend
 npm.cmd ci --legacy-peer-deps
 npm.cmd run demo
 npm.cmd run dev
 ```
 
-Open [Encore](http://localhost:5173). Use localhost to match the registered redirect URI. The optional demo command creates nine sample events using the local organizer account and skips seeding if that account already has events. It requires the default ports. Stop Vite with Ctrl+C and the backend with `docker compose -p encore down` from Ticket.
+Open [Encore](http://localhost:5173). Use localhost to match the registered redirect URI. The optional demo command creates nine sample events using the local organizer account and skips seeding if that account already has events. It requires the default ports. Stop Vite with Ctrl+C and the backend with `docker compose -p encore down` from the repository root.
 
 ## Sign in
 
